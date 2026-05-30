@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TechFlow · Engineering Performance — Painel DORA do CTO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#0a0f1e; --bg2:#0d1426; --panel:#111a30; --panel2:#152037;
+    --line:#1e2a47; --line2:#27365a;
+    --txt:#e8edf7; --muted:#8b9bbd; --dim:#5d6b8c;
+    --blue:#3b82f6; --cyan:#22d3ee; --green:#22c55e; --amber:#f59e0b; --red:#ef4444; --violet:#8b5cf6;
+    --glow:0 0 0 1px rgba(59,130,246,.18), 0 18px 50px -20px rgba(0,0,0,.7);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:
+      radial-gradient(1200px 700px at 85% -10%, rgba(59,130,246,.16), transparent 55%),
+      radial-gradient(900px 600px at -5% 105%, rgba(34,211,238,.10), transparent 55%),
+      var(--bg);
+    color:var(--txt); font-family:'IBM Plex Sans',sans-serif; min-height:100vh; -webkit-font-smoothing:antialiased;}
+  .mono{font-family:'IBM Plex Mono',monospace}
+  .wrap{max-width:1320px;margin:0 auto;padding:22px 26px 60px}
+
+  /* HEADER */
+  header{display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+    padding:18px 22px;border:1px solid var(--line);border-radius:18px;
+    background:linear-gradient(135deg,rgba(17,26,48,.9),rgba(13,20,38,.7));box-shadow:var(--glow);backdrop-filter:blur(6px)}
+  .brandmark{width:42px;height:42px;border-radius:12px;flex:0 0 auto;
+    background:conic-gradient(from 200deg,#3b82f6,#22d3ee,#8b5cf6,#3b82f6);
+    display:grid;place-items:center;font-family:'Sora';font-weight:800;color:#06122b;font-size:20px;box-shadow:0 0 24px rgba(59,130,246,.45)}
+  .htxt h1{font-family:'Sora';font-weight:700;font-size:20px;letter-spacing:-.4px}
+  .htxt p{color:var(--muted);font-size:12.5px;margin-top:2px}
+  .hspace{flex:1}
+  .seg{display:flex;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:4px;gap:2px}
+  .seg button{font-family:'IBM Plex Sans';font-size:12px;font-weight:600;color:var(--muted);background:none;border:0;
+    padding:8px 14px;border-radius:9px;cursor:pointer;transition:.18s}
+  .seg button.on{background:linear-gradient(135deg,#1d4ed8,#3b82f6);color:#fff;box-shadow:0 6px 16px -8px rgba(59,130,246,.9)}
+  .seg button:not(.on):hover{color:var(--txt)}
+  .live{display:flex;align-items:center;gap:7px;color:var(--green);font-size:11.5px;font-weight:600}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(34,197,94,.6);animation:pulse 2s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(34,197,94,.55)}70%{box-shadow:0 0 0 9px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+
+  /* LEVEL TAG */
+  .lvl{display:inline-flex;align-items:center;gap:8px;margin:26px 0 12px;font-family:'Sora';font-size:12px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--cyan)}
+  .lvl span.n{background:var(--cyan);color:#04222a;border-radius:6px;padding:2px 8px;font-size:11px}
+  .lvl .sub{color:var(--dim);letter-spacing:.3px;text-transform:none;font-weight:400;font-family:'IBM Plex Sans';font-size:12px}
+
+  /* FILTER BAR (Nível 2) */
+  .filters{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;
+    border:1px solid var(--line);border-radius:16px;padding:16px 18px;background:linear-gradient(135deg,rgba(21,32,55,.6),rgba(13,20,38,.4))}
+  .fgroup{display:flex;flex-direction:column;gap:5px;min-width:150px}
+  .fgroup label{font-size:10.5px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--dim)}
+  select{font-family:'IBM Plex Sans';font-size:13px;font-weight:500;color:var(--txt);
+    background:var(--bg2);border:1px solid var(--line2);border-radius:10px;padding:9px 12px;cursor:pointer;outline:none;transition:.18s;appearance:none;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%238b9bbd'><path d='M2 4l4 4 4-4'/></svg>");background-repeat:no-repeat;background-position:right 11px center;padding-right:30px}
+  select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(59,130,246,.18)}
+  select.ai{border-color:#1f6e3c}
+  .reset{margin-left:auto;align-self:flex-end;font-family:'IBM Plex Sans';font-size:12px;font-weight:600;color:var(--muted);
+    background:var(--bg2);border:1px solid var(--line2);border-radius:10px;padding:9px 16px;cursor:pointer;transition:.18s}
+  .reset:hover{color:var(--txt);border-color:var(--blue)}
+
+  /* KPI (Nível 1) */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:12px}
+  .kpi{position:relative;border:1px solid var(--line);border-radius:16px;padding:18px 18px 16px;overflow:hidden;
+    background:linear-gradient(160deg,var(--panel),var(--bg2));box-shadow:var(--glow)}
+  .kpi::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--accent,#3b82f6)}
+  .kpi .cap{display:flex;justify-content:space-between;align-items:center}
+  .kpi .lab{font-size:10.5px;letter-spacing:.7px;text-transform:uppercase;color:var(--muted);font-weight:600}
+  .kpi .ico{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:rgba(255,255,255,.04);font-size:15px}
+  .kpi .val{font-family:'Sora';font-weight:800;font-size:34px;line-height:1.05;margin-top:14px;letter-spacing:-1px}
+  .kpi .val small{font-size:15px;font-weight:600;color:var(--muted);margin-left:3px}
+  .kpi .foot{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+  .kpi .delta{font-family:'IBM Plex Mono';font-size:12px;font-weight:600}
+  .up{color:var(--green)} .down{color:var(--red)} .neu{color:var(--muted)}
+  .tier{font-family:'Sora';font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;letter-spacing:.5px}
+  .tier.elite{background:rgba(34,197,94,.16);color:#5ee08a;border:1px solid rgba(34,197,94,.3)}
+  .tier.high{background:rgba(59,130,246,.16);color:#7ab0ff;border:1px solid rgba(59,130,246,.3)}
+  .tier.med{background:rgba(245,158,11,.16);color:#fbbf24;border:1px solid rgba(245,158,11,.3)}
+  .tier.low{background:rgba(239,68,68,.16);color:#fb7185;border:1px solid rgba(239,68,68,.3)}
+
+  /* CHARTS */
+  .charts{display:grid;grid-template-columns:1.4fr 1fr;gap:14px;margin-top:14px}
+  .charts2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+  .panel{border:1px solid var(--line);border-radius:16px;padding:16px 18px;background:linear-gradient(160deg,var(--panel),var(--bg2));box-shadow:var(--glow)}
+  .panel h3{font-family:'Sora';font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .panel .hint{color:var(--dim);font-size:11.5px;margin-top:2px;margin-bottom:8px}
+  .cbox{position:relative;height:230px}
+  .cbox.tall{height:250px}
+
+  /* DRILL TABLE (Nível 3) */
+  .tablewrap{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--panel);box-shadow:var(--glow);margin-top:12px}
+  .tabletop{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
+  .tabletop h3{font-family:'Sora';font-size:14px;font-weight:600}
+  .tabletop .cnt{font-family:'IBM Plex Mono';font-size:12px;color:var(--muted)}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  thead th{text-align:left;padding:11px 18px;font-family:'Sora';font-weight:600;font-size:11px;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);
+    background:var(--bg2);cursor:pointer;user-select:none;white-space:nowrap;border-bottom:1px solid var(--line)}
+  thead th:hover{color:var(--txt)}
+  thead th .arr{color:var(--blue);font-size:10px}
+  tbody td{padding:10px 18px;border-bottom:1px solid rgba(30,42,71,.6);font-family:'IBM Plex Mono';font-size:12px}
+  tbody tr:hover{background:rgba(59,130,246,.06)}
+  tbody tr:last-child td{border-bottom:0}
+  .pr{color:var(--cyan);font-weight:600}
+  .badge{font-family:'Sora';font-size:10px;font-weight:700;padding:2px 8px;border-radius:14px}
+  .b-ok{background:rgba(34,197,94,.14);color:#5ee08a} .b-fail{background:rgba(239,68,68,.16);color:#fb7185}
+  .b-ai{background:rgba(139,92,246,.16);color:#b39bf7} .b-no{background:rgba(93,107,140,.14);color:#8b9bbd}
+  .rt-hi{color:#fb7185;font-weight:600} .rt-md{color:#fbbf24} .rt-lo{color:#5ee08a}
+  .empty{padding:40px;text-align:center;color:var(--dim)}
+
+  /* diagnosis banner */
+  .diag{margin-top:14px;border-radius:16px;padding:16px 20px;border:1px solid;display:flex;gap:14px;align-items:flex-start}
+  .diag .em{font-size:24px;flex:0 0 auto}
+  .diag h4{font-family:'Sora';font-size:14px;margin-bottom:3px}
+  .diag p{font-size:13px;color:var(--muted);line-height:1.5}
+  .diag.bad{border-color:rgba(245,158,11,.4);background:rgba(245,158,11,.07)}
+  .diag.good{border-color:rgba(34,197,94,.4);background:rgba(34,197,94,.07)}
+
+  footer{margin-top:30px;text-align:center;color:var(--dim);font-size:11.5px;line-height:1.7}
+  footer .mono{color:var(--muted)}
+
+  @media(max-width:1000px){.kpis{grid-template-columns:1fr 1fr}.charts,.charts2{grid-template-columns:1fr}}
+  @media(max-width:620px){.kpis{grid-template-columns:1fr}.wrap{padding:16px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HEADER -->
+  <header>
+    <div class="brandmark">T</div>
+    <div class="htxt">
+      <h1>TechFlow · Engineering Performance</h1>
+      <p>Painel DORA do CTO — diagnosticando IA como acelerador ou amplificador de instabilidade</p>
+    </div>
+    <div class="hspace"></div>
+    <div class="seg" id="periodToggle">
+      <button data-period="all" class="on">Tudo</button>
+      <button data-period="pre">Pré-IA</button>
+      <button data-period="pos">Pós-IA</button>
+    </div>
+    <div class="live"><span class="dot"></span> dados ao vivo · mock</div>
+  </header>
+
+  <!-- NÍVEL 2 — FILTROS -->
+  <div class="lvl"><span class="n">Nível 2</span> Filtros <span class="sub">— recorte por squad, repositório, período, feature e uso de IA</span></div>
+  <div class="filters" id="filters">
+    <div class="fgroup"><label>Squad</label><select id="fSquad"></select></div>
+    <div class="fgroup"><label>Repositório</label><select id="fRepo"></select></div>
+    <div class="fgroup"><label>Período</label><select id="fPeriod"></select></div>
+    <div class="fgroup"><label>Feature</label><select id="fFeature"></select></div>
+    <div class="fgroup"><label>Usou IA?</label><select id="fAI" class="ai">
+      <option value="all">Todos</option><option value="yes">Sim (gerado com IA)</option><option value="no">Não</option>
+    </select></div>
+    <button class="reset" id="reset">↺ Limpar filtros</button>
+  </div>
+
+  <!-- NÍVEL 1 — MACRO -->
+  <div class="lvl"><span class="n">Nível 1</span> Macro <span class="sub">— as quatro métricas DORA consolidadas</span></div>
+  <div class="kpis" id="kpis"></div>
+
+  <div class="charts">
+    <div class="panel">
+      <h3>⏱️ Lead Time decomposto</h3>
+      <div class="hint">Coding time vs Review time ao longo dos meses — onde o tempo realmente é gasto</div>
+      <div class="cbox tall"><canvas id="chLead"></canvas></div>
+    </div>
+    <div class="panel">
+      <h3>🚀 Frequência de Deploy</h3>
+      <div class="hint">Deploys bem-sucedidos por mês</div>
+      <div class="cbox tall"><canvas id="chFreq"></canvas></div>
+    </div>
+  </div>
+
+  <div class="charts2">
+    <div class="panel">
+      <h3>⚠️ Change Failure Rate</h3>
+      <div class="hint">% de deploys com falha — linha tracejada = meta DORA (≤15%)</div>
+      <div class="cbox"><canvas id="chCFR"></canvas></div>
+    </div>
+    <div class="panel">
+      <h3>💰 Deploys × Conversão de Produto</h3>
+      <div class="hint">Conexão entre métrica técnica e valor de negócio</div>
+      <div class="cbox"><canvas id="chValue"></canvas></div>
+    </div>
+  </div>
+
+  <!-- DIAGNÓSTICO dinâmico -->
+  <div id="diag"></div>
+
+  <!-- NÍVEL 3 — DRILL-DOWN -->
+  <div class="lvl"><span class="n">Nível 3</span> Drill-down <span class="sub">— PRs individuais: tempo de revisão, lead time e falha pós-deploy (clique no cabeçalho para ordenar)</span></div>
+  <div class="tablewrap">
+    <div class="tabletop"><h3>📋 Pull Requests &amp; Deploys</h3><div class="cnt" id="rowcount"></div></div>
+    <div style="overflow-x:auto">
+      <table id="drill">
+        <thead><tr>
+          <th data-k="pr">PR <span class="arr"></span></th>
+          <th data-k="squad">Squad <span class="arr"></span></th>
+          <th data-k="repo">Repositório <span class="arr"></span></th>
+          <th data-k="feature">Feature <span class="arr"></span></th>
+          <th data-k="review">Review <span class="arr">▼</span></th>
+          <th data-k="lead">Lead Time <span class="arr"></span></th>
+          <th data-k="fail">Falha? <span class="arr"></span></th>
+          <th data-k="ai">IA <span class="arr"></span></th>
+        </tr></thead>
+        <tbody id="drillBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <footer>
+    <div><span class="mono">dashboard_techflow.html</span> — Protótipo do Dashboard Executivo · Business Intelligence for Software Engineers</div>
+    <div>Dados mockados gerados no navegador a partir do modelo dimensional <span class="mono">fato_deploys</span>. Pronto para publicação (GitHub Pages / Netlify).</div>
+  </footer>
+</div>
+
+<script>
+/* ============================================================
+   GERAÇÃO DE DADOS MOCKADOS (simula a saída de fato_deploys)
+   História embutida: período Pós-IA tem mais volume, menos coding
+   time, MAIS review time e MAIOR change failure rate -> "amplificador".
+   ============================================================ */
+const SQUADS = ["Checkout","Payments","Search","Growth","Platform"];
+const REPOS  = {Checkout:["web-checkout","checkout-api"],Payments:["payments-core","wallet-svc"],
+                Search:["search-index","query-svc"],Growth:["growth-web","experiments"],Platform:["auth-gateway","infra-tools"]};
+const FEATURES = ["One-click Pay","Smart Search","Cart Recovery","A/B Engine","SSO Login","Fraud Shield","Recommendations","Fast Refund"];
+const MONTHS = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set"];
+// Jan-Mar = pré-IA ; Abr-Set = pós-IA
+const POS_START = 3;
+
+// PRNG determinístico (mulberry32) p/ dados estáveis a cada carregamento
+let seed = 20250930;
+function rng(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed>>>15, 1|seed); t = t + Math.imul(t ^ t>>>7, 61|t) ^ t; return ((t ^ t>>>14)>>>0)/4294967296; }
+const pick = a => a[Math.floor(rng()*a.length)];
+const rint = (lo,hi)=> Math.floor(rng()*(hi-lo+1))+lo;
+
+const DATA = [];
+let prNo = 4000;
+MONTHS.forEach((m, mi)=>{
+  const pos = mi >= POS_START;
+  // volume de deploys cresce no pós-IA
+  const nDeploys = pos ? rint(34,46) : rint(18,26);
+  for(let i=0;i<nDeploys;i++){
+    const squad = pick(SQUADS);
+    const repo  = pick(REPOS[squad]);
+    const usedAI = pos ? (rng()<0.78) : (rng()<0.12);
+    // coding time cai muito com IA; review time SOBE no pós-IA
+    const coding = usedAI ? rint(40,160) : rint(120,300);        // minutos
+    const reviewBase = pos ? rint(380,2400) : rint(120,600);     // minutos (gargalo!)
+    const review = usedAI ? Math.round(reviewBase*1.25) : reviewBase;
+    const pipe = rint(25,90);
+    const lead = coding + review + pipe;                          // minutos
+    // taxa de falha maior no pós-IA, ainda maior se gerado com IA sem fundamentos
+    let pFail = pos ? 0.16 : 0.07; if(usedAI) pFail += 0.06;
+    const fail = rng() < pFail;
+    const recovery = fail ? rint(45,260) : 0;
+    DATA.push({
+      pr: ++prNo, month:m, mi, pos, squad, repo,
+      feature: pick(FEATURES), engineer:"eng_"+rint(1,28),
+      usedAI, coding, review, pipe, lead, fail, recovery,
+      prs:1, conv: 0
+    });
+  }
+});
+// conversão de produto mensal (valor de negócio): sobe com deploys estáveis, sofre com instabilidade
+const CONV = MONTHS.map((m,mi)=>{
+  const dep = DATA.filter(d=>d.mi===mi);
+  const cfr = dep.filter(d=>d.fail).length/Math.max(dep.length,1);
+  const base = 2.6 + mi*0.12;            // tendência de crescimento
+  return +(base - cfr*4 + (rng()*0.2-0.1)).toFixed(2); // instabilidade derruba conversão
+});
+
+/* ===================== ESTADO / FILTROS ===================== */
+const state = { period:"all", squad:"all", repo:"all", periodSel:"all", feature:"all", ai:"all" };
+
+function fillSelect(el, items, label){
+  el.innerHTML = `<option value="all">${label}</option>` + items.map(i=>`<option value="${i}">${i}</option>`).join("");
+}
+fillSelect(document.getElementById("fSquad"), SQUADS, "Todas as squads");
+fillSelect(document.getElementById("fRepo"), Object.values(REPOS).flat(), "Todos os repositórios");
+fillSelect(document.getElementById("fPeriod"), MONTHS, "Todos os meses");
+fillSelect(document.getElementById("fFeature"), FEATURES, "Todas as features");
+
+function applyFilters(){
+  return DATA.filter(d=>{
+    if(state.period==="pre" && d.pos) return false;
+    if(state.period==="pos" && !d.pos) return false;
+    if(state.squad!=="all" && d.squad!==state.squad) return false;
+    if(state.repo!=="all" && d.repo!==state.repo) return false;
+    if(state.periodSel!=="all" && d.month!==state.periodSel) return false;
+    if(state.feature!=="all" && d.feature!==state.feature) return false;
+    if(state.ai==="yes" && !d.usedAI) return false;
+    if(state.ai==="no" && d.usedAI) return false;
+    return true;
+  });
+}
+
+const median = arr => { if(!arr.length) return 0; const s=[...arr].sort((a,b)=>a-b); const m=Math.floor(s.length/2); return s.length%2?s[m]:(s[m-1]+s[m])/2; };
+const fmtH = min => (min/60>=10? (min/60).toFixed(0) : (min/60).toFixed(1)) + "h";
+
+/* ===================== KPIs (Nível 1) ===================== */
+function tierLead(h){ return h<24?["elite","Elite"]:h<168?["high","Alto"]:h<720?["med","Médio"]:["low","Baixo"]; }
+function tierFreq(perDay){ return perDay>=1?["elite","Elite"]:perDay>=0.14?["high","Alto"]:perDay>=0.03?["med","Médio"]:["low","Baixo"]; }
+function tierCFR(p){ return p<=5?["elite","Elite"]:p<=10?["high","Alto"]:p<=15?["med","Médio"]:["low","Baixo"]; }
+function tierRec(h){ return h<1?["elite","Elite"]:h<24?["high","Alto"]:h<168?["med","Médio"]:["low","Baixo"]; }
+
+function renderKPIs(rows){
+  const leadMed = median(rows.map(d=>d.lead));
+  const distinctDays = new Set(rows.map(d=>d.month)).size || 1;
+  const freqPerDay = rows.length / (distinctDays*30);
+  const cfr = rows.length? rows.filter(d=>d.fail).length/rows.length*100 : 0;
+  const recMed = median(rows.filter(d=>d.fail).map(d=>d.recovery));
+
+  // comparativo pré vs pós (delta) quando em "tudo"
+  const pre = DATA.filter(d=>!d.pos), pos = DATA.filter(d=>d.pos);
+  const dLead = median(pos.map(d=>d.lead))-median(pre.map(d=>d.lead));
+  const dCFR  = (pos.filter(d=>d.fail).length/pos.length - pre.filter(d=>d.fail).length/pre.length)*100;
+
+  const [tlc,tll]=tierLead(leadMed/60), [tfc,tfl]=tierFreq(freqPerDay),
+        [tcc,tcl]=tierCFR(cfr), [trc,trl]=tierRec(recMed/60);
+
+  const cards = [
+    {lab:"Lead Time (P50)", ico:"⏱️", col:"#3b82f6", val:fmtH(leadMed),
+     tier:[tlc,tll], delta: state.period==='all'? `${dLead>=0?'▲':'▼'} ${fmtH(Math.abs(dLead))} pós-IA` : null,
+     dcls: dLead>0?'down':'up'},
+    {lab:"Deploy Frequency", ico:"🚀", col:"#22d3ee", val:freqPerDay.toFixed(2), unit:"/dia",
+     tier:[tfc,tfl], delta:`${rows.length} deploys no recorte`, dcls:'neu'},
+    {lab:"Change Failure Rate", ico:"⚠️", col:"#ef4444", val:cfr.toFixed(1), unit:"%",
+     tier:[tcc,tcl], delta: state.period==='all'? `${dCFR>=0?'▲':'▼'} ${Math.abs(dCFR).toFixed(1)} p.p. pós-IA` : null,
+     dcls: dCFR>0?'down':'up'},
+    {lab:"Recovery Time (P50)", ico:"🛠️", col:"#22c55e", val: recMed?fmtH(recMed):"—",
+     tier:[trc,trl], delta:`${rows.filter(d=>d.fail).length} incidentes`, dcls:'neu'}
+  ];
+  document.getElementById("kpis").innerHTML = cards.map(c=>`
+    <div class="kpi" style="--accent:${c.col}">
+      <div class="cap"><span class="lab">${c.lab}</span><span class="ico">${c.ico}</span></div>
+      <div class="val" style="color:${c.col}">${c.val}${c.unit?`<small>${c.unit}</small>`:""}</div>
+      <div class="foot">
+        <span class="delta ${c.dcls}">${c.delta||"&nbsp;"}</span>
+        <span class="tier ${c.tier[0]}">${c.tier[1]}</span>
+      </div>
+    </div>`).join("");
+}
+
+/* ===================== CHARTS ===================== */
+Chart.defaults.color = "#8b9bbd";
+Chart.defaults.font.family = "'IBM Plex Sans', sans-serif";
+Chart.defaults.font.size = 11;
+const GRID = {color:"rgba(30,42,71,.7)"}, GRID0={color:"rgba(30,42,71,0)"};
+let chLead, chFreq, chCFR, chValue;
+
+function monthAgg(rows){
+  return MONTHS.map((m,mi)=>{
+    const r = rows.filter(d=>d.mi===mi);
+    return {
+      m, n:r.length,
+      coding: median(r.map(d=>d.coding))/60,
+      review: median(r.map(d=>d.review))/60,
+      cfr: r.length? r.filter(d=>d.fail).length/r.length*100 : 0
+    };
+  });
+}
+
+function renderCharts(rows){
+  const agg = monthAgg(rows);
+  const labels = MONTHS;
+  const coding = agg.map(a=>+a.coding.toFixed(1));
+  const review = agg.map(a=>+a.review.toFixed(1));
+  const freq = agg.map(a=>a.n);
+  const cfr = agg.map(a=>+a.cfr.toFixed(1));
+
+  if(chLead) chLead.destroy();
+  chLead = new Chart(document.getElementById("chLead"),{
+    type:"bar",
+    data:{labels,datasets:[
+      {label:"Coding time (h)",data:coding,backgroundColor:"#3b82f6",borderRadius:5,stack:"s"},
+      {label:"Review time (h)",data:review,backgroundColor:"#f59e0b",borderRadius:5,stack:"s"}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:"bottom",labels:{boxWidth:12,padding:14}},
+        annotation:false,
+        tooltip:{callbacks:{footer:(it)=>"Lead total: "+(it.reduce((s,x)=>s+x.parsed.y,0)).toFixed(1)+"h"}}},
+      scales:{x:{grid:GRID0,ticks:{color:(c)=> c.index>=POS_START?"#f59e0b":"#8b9bbd"}},
+              y:{grid:GRID,stacked:true,title:{display:true,text:"horas (mediana)"}},
+              x2:{display:false}}}
+  });
+
+  if(chFreq) chFreq.destroy();
+  chFreq = new Chart(document.getElementById("chFreq"),{
+    type:"bar",
+    data:{labels,datasets:[{label:"Deploys",data:freq,
+      backgroundColor:labels.map((_,i)=> i>=POS_START?"#22d3ee":"#2a4a6e"),borderRadius:6}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{x:{grid:GRID0},y:{grid:GRID,title:{display:true,text:"deploys/mês"}}}}
+  });
+
+  if(chCFR) chCFR.destroy();
+  chCFR = new Chart(document.getElementById("chCFR"),{
+    type:"line",
+    data:{labels,datasets:[
+      {label:"Change Failure Rate (%)",data:cfr,borderColor:"#ef4444",backgroundColor:"rgba(239,68,68,.12)",
+       fill:true,tension:.35,pointRadius:3,pointBackgroundColor:"#ef4444"},
+      {label:"Meta (15%)",data:labels.map(()=>15),borderColor:"#5d6b8c",borderDash:[6,5],pointRadius:0,fill:false,tension:0}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:"bottom",labels:{boxWidth:12,padding:12}}},
+      scales:{x:{grid:GRID0},y:{grid:GRID,beginAtZero:true,suggestedMax:30,ticks:{callback:v=>v+"%"}}}}
+  });
+
+  if(chValue) chValue.destroy();
+  const depByMonth = MONTHS.map((m,mi)=>rows.filter(d=>d.mi===mi).length);
+  chValue = new Chart(document.getElementById("chValue"),{
+    data:{labels,datasets:[
+      {type:"bar",label:"Deploys",data:depByMonth,backgroundColor:"#1e6e5c",borderRadius:5,yAxisID:"y"},
+      {type:"line",label:"Conversão de produto (%)",data:CONV,borderColor:"#22c55e",backgroundColor:"#22c55e",
+       tension:.35,pointRadius:3,yAxisID:"y1"}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:"bottom",labels:{boxWidth:12,padding:12}}},
+      scales:{x:{grid:GRID0},
+        y:{grid:GRID,position:"left",title:{display:true,text:"deploys"}},
+        y1:{grid:GRID0,position:"right",title:{display:true,text:"conversão %"},ticks:{callback:v=>v+"%"}}}}
+  });
+}
+
+/* ===================== DRILL-DOWN (Nível 3) ===================== */
+let sortKey="review", sortDir=-1;
+function renderTable(rows){
+  const sorted=[...rows].sort((a,b)=>{
+    let A=a[sortKey],B=b[sortKey];
+    if(typeof A==="string"){A=A.toLowerCase();B=B.toLowerCase();}
+    return (A<B?-1:A>B?1:0)*sortDir;
+  }).slice(0,80);
+  document.getElementById("rowcount").textContent = rows.length+" registros · exibindo "+sorted.length;
+  const body=document.getElementById("drillBody");
+  if(!sorted.length){ body.innerHTML=`<tr><td colspan="8" class="empty">Nenhum registro para os filtros selecionados.</td></tr>`; return; }
+  body.innerHTML = sorted.map(d=>{
+    const rh=d.review/60, rcls = rh>20?"rt-hi":rh>8?"rt-md":"rt-lo";
+    return `<tr>
+      <td class="pr">#${d.pr}</td>
+      <td>${d.squad}</td>
+      <td>${d.repo}</td>
+      <td>${d.feature}</td>
+      <td class="${rcls}">${fmtH(d.review)}</td>
+      <td>${fmtH(d.lead)}</td>
+      <td>${d.fail?'<span class="badge b-fail">Falha</span>':'<span class="badge b-ok">OK</span>'}</td>
+      <td>${d.usedAI?'<span class="badge b-ai">IA</span>':'<span class="badge b-no">—</span>'}</td>
+    </tr>`;
+  }).join("");
+}
+document.querySelectorAll("#drill thead th").forEach(th=>{
+  th.addEventListener("click",()=>{
+    const k=th.dataset.k;
+    if(k===sortKey) sortDir*=-1; else {sortKey=k; sortDir=-1;}
+    document.querySelectorAll("#drill thead .arr").forEach(a=>a.textContent="");
+    th.querySelector(".arr").textContent = sortDir<0?"▼":"▲";
+    renderTable(applyFilters());
+  });
+});
+
+/* ===================== DIAGNÓSTICO dinâmico ===================== */
+function renderDiag(rows){
+  const cfr = rows.length? rows.filter(d=>d.fail).length/rows.length*100 : 0;
+  const reviewMed = median(rows.map(d=>d.review))/60;
+  const el=document.getElementById("diag");
+  let cls,em,h,p;
+  if(cfr>15 || reviewMed>12){
+    cls="bad"; em="🔥";
+    h="Diagnóstico: IA atuando como AMPLIFICADOR de instabilidade";
+    p=`No recorte atual, a Change Failure Rate está em <b>${cfr.toFixed(1)}%</b> (acima da meta de 15%) e o tempo mediano de review em <b>${reviewMed.toFixed(1)}h</b>. O gargalo está na revisão e na estabilidade pós-deploy — não na escrita de código. Mais volume não virou mais valor.`;
+  } else {
+    cls="good"; em="✅";
+    h="Diagnóstico: IA atuando como ACELERADOR estratégico";
+    p=`No recorte atual, a Change Failure Rate está em <b>${cfr.toFixed(1)}%</b> e o review mediano em <b>${reviewMed.toFixed(1)}h</b> — dentro de padrões saudáveis. Velocidade da escrita está se convertendo em entrega real com estabilidade.`;
+  }
+  el.innerHTML=`<div class="diag ${cls}"><div class="em">${em}</div><div><h4>${h}</h4><p>${p}</p></div></div>`;
+}
+
+/* ===================== ORQUESTRAÇÃO ===================== */
+function renderAll(){
+  const rows=applyFilters();
+  renderKPIs(rows); renderCharts(rows); renderTable(rows); renderDiag(rows);
+}
+// eventos
+document.getElementById("periodToggle").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  document.querySelectorAll("#periodToggle button").forEach(x=>x.classList.remove("on"));
+  b.classList.add("on"); state.period=b.dataset.period; renderAll();
+});
+const bind=(id,key)=>document.getElementById(id).addEventListener("change",e=>{state[key]=e.target.value;renderAll();});
+bind("fSquad","squad"); bind("fRepo","repo"); bind("fPeriod","periodSel"); bind("fFeature","feature"); bind("fAI","ai");
+document.getElementById("reset").addEventListener("click",()=>{
+  Object.assign(state,{period:"all",squad:"all",repo:"all",periodSel:"all",feature:"all",ai:"all"});
+  ["fSquad","fRepo","fPeriod","fFeature","fAI"].forEach(i=>document.getElementById(i).value="all");
+  document.querySelectorAll("#periodToggle button").forEach((x,i)=>x.classList.toggle("on",i===0));
+  renderAll();
+});
+renderAll();
+</script>
+</body>
+</html>
